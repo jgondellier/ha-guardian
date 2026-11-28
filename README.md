@@ -4,6 +4,7 @@ Surveillance et intervention sur **Home Assistant** depuis un **NAS Synology** (
 
 - **Tableau de bord** : HA (version, latence, état « lent »), mini-PC (disque, mémoire, charge, température, durée de fonctionnement), SSH, SLZB-06, capteurs témoins Zigbee, prise connectée.
 - **Chien de garde** à paliers : réveil Wake-on-LAN → redémarrage de HA Core (SSH) → redémarrage du mini-PC (SSH) → coupure de la prise. Il inclut un double contrôle, une période de grâce, un délai entre actions et un nombre maximum de coupures par jour.
+- **Zigbee2MQTT** : alerte si le pont reste déconnecté de l'adaptateur (2 min par défaut) et relance optionnelle de l'app, par exemple après une coupure réseau du mini-PC pendant laquelle le Supervisor a renoncé à la redémarrer.
 - **Mode maintenance** (pause 1 h / 4 h), activé automatiquement pendant les mises à jour.
 - **Sauvegardes** HA quotidiennes copiées sur le NAS, avec rotation, téléchargement et alerte si elles sont trop anciennes.
 - **Mises à jour HA** visibles dans l'interface et installées après une sauvegarde.

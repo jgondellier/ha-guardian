@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 2.5.0
+- Zigbee2MQTT : suivi de l'état du pont (`binary_sensor.zigbee2mqtt_bridge_connection_state`) à chaque contrôle, avec une tuile dans le tableau de bord et une alerte s'il reste déconnecté plus de 2 min (réglable).
+- Redémarrage automatique optionnel de l'app Zigbee2MQTT (désactivé par défaut, *Réglages* > *Zigbee2MQTT*). Il couvre le cas où le mini-PC perd le réseau quelques minutes : Zigbee2MQTT ne joint plus le coordinateur, le Supervisor abandonne après une dizaine d'essais et l'app reste arrêtée.
+- Garde-fous : mode maintenance, période de grâce, délai entre deux relances, aucune relance si un équipement réseau critique est en panne, et 3 relances max. par 24 h (puis alerte « intervention manuelle requise »).
+- Le redémarrage passe par l'API de Home Assistant (`hassio.app_restart`, ou `hassio.addon_restart` avant HA 2026.2) : SSH n'est pas nécessaire.
+
 ## 2.4.0
 - Sécurité pour un accès depuis Internet (derrière le proxy inversé HTTPS de DSM) : voir la section « Accès depuis Internet » du README.
 - Blocage de l'adresse IP après N mots de passe faux (5 par défaut sur 15 min, blocage 60 min, tout est réglable dans *Réglages* > *Sécurité de la connexion*). Le nombre d'essais restants s'affiche, le blocage est conservé au redémarrage, et les adresses IPv6 sont comptées par préfixe /64.

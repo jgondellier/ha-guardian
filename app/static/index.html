@@ -156,6 +156,17 @@
           </div>
         </fieldset>
         <fieldset>
+          <legend>Zigbee2MQTT</legend>
+          <div class="settings">
+            <label class="wide"><span>Entité d'état du pont (vide = pas de suivi)</span>
+              <input type="text" name="z2m_entity" placeholder="binary_sensor.zigbee2mqtt_bridge_connection_state"></label>
+            <label>Identifiant de l'app<input type="text" name="z2m_app_slug" placeholder="45df7312_zigbee2mqtt"></label>
+            <label>Alerte et relance après (min déconnecté)<input type="number" min="1" name="z2m_offline_minutes"></label>
+            <label class="check"><input type="checkbox" name="z2m_autorestart"> Redémarrer automatiquement l'app si le pont reste déconnecté</label>
+            <label>Redémarrages max. par 24 h<input type="number" min="0" name="z2m_max_restarts_per_day"></label>
+          </div>
+        </fieldset>
+        <fieldset>
           <legend>Réseau</legend>
           <div class="settings">
             <label class="wide"><span>Équipements à surveiller, un par ligne : <code>Nom ; adresse IP [; port ou URL] [; critique]</code>.
