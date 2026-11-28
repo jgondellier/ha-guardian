@@ -9,7 +9,7 @@ log = logging.getLogger("guardian.watchdog")
 
 state: dict = {
     "last_check": None,
-    "ha": None, "host": None, "ssh": None, "slzb": None, "plug": None,
+    "ha": None, "host": None, "ssh": None, "slzb": None, "plug": None, "z2m": None,
     "sentinels": [],
     "system": None,
     "consecutive_failures": 0,
@@ -172,6 +172,13 @@ async def _run_checks(settings: dict) -> None:
         slzb=slzb, plug=plug, sentinels=sentinels,
     )
     db.add_check(ha["ok"], host_ok, ssh_open, slzb["ok"] if slzb else None, ha["latency_ms"])
+
+    if ha["ok"]:
+        from . import zigbee  # import local : zigbee importe watchdog
+        try:
+            await zigbee.check(settings)
+        except Exception:  # noqa: BLE001
+            log.exception("Erreur dans le contrôle de Zigbee2MQTT")
 
     # Alertes secondaires (sans action automatique)
     bad = [s for s in sentinels if not s["ok"]]

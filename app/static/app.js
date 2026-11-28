@@ -112,6 +112,11 @@ function renderTiles(s) {
     html += tile('SLZB-06', s.slzb.ok, s.slzb.ok ? 'En ligne' : 'Hors ligne',
       s.slzb.ok ? `${s.slzb.latency_ms} ms` : s.slzb.error);
   }
+  if (s.z2m) {
+    const z = s.z2m;
+    html += tile('Zigbee2MQTT', z.ok, z.ok === null ? 'Inconnu' : (z.ok ? 'Connecté' : 'Déconnecté'),
+      z.error || (z.offline_since ? `depuis ${fmtTime(z.offline_since)}` : 'pont Zigbee actif'));
+  }
   if (s.sentinels && s.sentinels.length) {
     const bad = s.sentinels.filter((x) => !x.ok);
     html += tile('Capteurs témoins', bad.length === 0, `${s.sentinels.length - bad.length} / ${s.sentinels.length} OK`,

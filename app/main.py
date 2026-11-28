@@ -209,7 +209,7 @@ async def status():
         "check_interval": config.CHECK_INTERVAL,
         "last_check": s["last_check"],
         "ha": s["ha"], "host": s["host"], "ssh": s["ssh"],
-        "slzb": s["slzb"], "plug": s["plug"],
+        "slzb": s["slzb"], "plug": s["plug"], "z2m": s["z2m"],
         "sentinels": s["sentinels"], "system": s["system"],
         "alerts": s["alerts"],
         "ha_host": config.HA_HOST,
