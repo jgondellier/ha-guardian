@@ -190,7 +190,7 @@ function renderHaUpdates(s) {
   }
   box.innerHTML = u.items.map((x) => `<div class="row"><div class="grow"><b>${esc(x.title)}</b>
       <div class="muted">${esc(x.installed || '?')} → ${esc(x.latest || '?')}
-      ${x.release_url ? ` · <a href="${esc(x.release_url)}" target="_blank" rel="noopener">notes</a>` : ''}</div></div>
+      ${/^https?:\/\//i.test(x.release_url || '') ? ` · <a href="${esc(x.release_url)}" target="_blank" rel="noopener">notes</a>` : ''}</div></div>
       <button class="small" data-update="${esc(x.entity_id)}" ${x.in_progress ? 'disabled' : ''}>
         ${x.in_progress ? 'En cours…' : 'Installer'}</button></div>`).join('');
 }

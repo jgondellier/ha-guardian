@@ -98,12 +98,14 @@ jobs:
           docker rm -f smoke
 
       - name: Scan des vulnérabilités (bloquant sur CRITICAL)
+        # Version de Trivy épinglée : le conteneur reçoit le socket Docker, une image
+        # « latest » compromise aurait la main sur le runner (à mettre à jour à la main).
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:latest \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:0.76.2 \
             image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --no-progress ha-guardian:ci
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:latest \
+            -v "$HOME/.cache/trivy:/root/.cache/trivy" aquasec/trivy:0.76.2 \
             image --scanners vuln --ignore-unfixed --severity CRITICAL --exit-code 1 --no-progress --quiet ha-guardian:ci
 
       - name: Connexion à ghcr.io

@@ -84,6 +84,32 @@ def remaining_attempts(ip: str) -> int:
     return max(0, attempts - len(recent))
 
 
+_MAX_TRACKED = 10000
+
+
+def _trim_failures(now: float, window: float) -> None:
+    """Borne la mémoire sous une attaque répartie (appelé avec `_lock`).
+
+    On oublie d'abord les échecs périmés, puis les adresses qui en comptent le moins :
+    vider tout le dictionnaire permettrait à un attaquant disposant de nombreuses
+    adresses (un préfixe IPv6 /48 suffit) de remettre ses propres compteurs à zéro.
+    """
+    if len(_failures) <= _MAX_TRACKED:
+        return
+    for k in list(_failures):
+        recent = [t for t in _failures[k] if t > now - window]
+        if recent:
+            _failures[k] = recent
+        else:
+            del _failures[k]
+    if len(_failures) > _MAX_TRACKED:
+        keep = sorted(_failures, key=lambda k: (len(_failures[k]), _failures[k][-1]),
+                      reverse=True)[:_MAX_TRACKED // 2]
+        kept = {k: _failures[k] for k in keep}
+        _failures.clear()
+        _failures.update(kept)
+
+
 def register_failure(ip: str) -> tuple[int, float | None]:
     """Compte un échec. Renvoie (essais restants, fin du blocage si l'IP vient d'être bloquée)."""
     attempts, window, block = _limits()
@@ -94,11 +120,10 @@ def register_failure(ip: str) -> tuple[int, float | None]:
         recent.append(now)
         if len(recent) < attempts:
             _failures[key] = recent
+            _trim_failures(now, window)
             return attempts - len(recent), None
         _failures.pop(key, None)
-        # Évite que la mémoire grossisse indéfiniment sous une attaque répartie
-        if len(_failures) > 10000:
-            _failures.clear()
+        _trim_failures(now, window)
     until = now + block
     blocks = _blocks()
     blocks[key] = {"ip": ip, "since": now, "until": until, "attempts": len(recent)}
