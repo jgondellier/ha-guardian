@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 2.5.1
+- Sécurité : le compteur d'échecs de connexion ne peut plus être remis à zéro en inondant HA Guardian depuis de nombreuses adresses (un préfixe IPv6 /48 suffisait). Seuls les échecs périmés, puis les adresses ayant le moins d'échecs, sont oubliés.
+- Le lien « notes » d'une mise à jour de HA n'accepte plus que des adresses http(s).
+- Dépendances à jour (Uvicorn 0.55, httpx 0.29, AsyncSSH 2.24.2, websockets 17.4, pytest 9.2) ; aucune faille connue (pip-audit).
+- CI : version de Trivy épinglée au lieu de `latest` (le scanner reçoit le socket Docker du runner).
+
 ## 2.5.0
 - Zigbee2MQTT : suivi de l'état du pont (`binary_sensor.zigbee2mqtt_bridge_connection_state`) à chaque contrôle, avec une tuile dans le tableau de bord et une alerte s'il reste déconnecté plus de 2 min (réglable).
 - Redémarrage automatique optionnel de l'app Zigbee2MQTT (désactivé par défaut, *Réglages* > *Zigbee2MQTT*). Il couvre le cas où le mini-PC perd le réseau quelques minutes : Zigbee2MQTT ne joint plus le coordinateur, le Supervisor abandonne après une dizaine d'essais et l'app reste arrêtée.

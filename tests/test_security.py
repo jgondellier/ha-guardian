@@ -76,6 +76,19 @@ def test_blocage_expire_et_deblocage(env, monkeypatch):
     assert security.unblock("203.0.113.9") and not security.blocked_until("203.0.113.9")
 
 
+def test_saturation_ne_remet_pas_les_compteurs_a_zero(env, monkeypatch):
+    """Inonder la mémoire depuis de nombreuses adresses ne doit pas effacer les
+    échecs de l'attaquant (avant : tout le dictionnaire était vidé)."""
+    db.save_settings({"login_max_attempts": 5})
+    monkeypatch.setattr(security, "_MAX_TRACKED", 50)
+    for _ in range(3):
+        security.register_failure("203.0.113.5")
+    for i in range(200):
+        security.register_failure(f"2001:db8:{i:x}::1")
+    assert len(security._failures) <= 50
+    assert security.remaining_attempts("203.0.113.5") == 2
+
+
 def test_ipv6_comptee_par_prefixe_64(env):
     db.save_settings({"login_max_attempts": 2})
     security.register_failure("2001:db8:1:2::1")
