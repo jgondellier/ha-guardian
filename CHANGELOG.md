@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.5.2
+- Prise Shelly Gen2/Gen3/Gen4 : la coupure demande à la prise de se rallumer d'elle-même (`toggle_after`). Le mini-PC ne reste plus éteint si l'appel de rallumage échoue (coupure Wi-Fi, redémarrage du conteneur). HA Guardian vérifie ensuite l'état de la prise et force le rallumage si besoin.
+- `.env.example` : précisions sur les modèles Shelly compatibles et le réglage du BIOS du mini-PC.
+
 ## 2.5.1
 - Sécurité : le compteur d'échecs de connexion ne peut plus être remis à zéro en inondant HA Guardian depuis de nombreuses adresses (un préfixe IPv6 /48 suffisait). Seuls les échecs périmés, puis les adresses ayant le moins d'échecs, sont oubliés.
 - Le lien « notes » d'une mise à jour de HA n'accepte plus que des adresses http(s).

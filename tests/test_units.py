@@ -79,3 +79,36 @@ def test_choix_du_fichier_de_sauvegarde():
 def test_telechargement_refuse_les_chemins_douteux():
     for name in ("../secret.key", "a/b.tar", "x.tar/../../y", ".tar", "data.db"):
         assert backups.local_path(name) is None
+
+
+@pytest.mark.parametrize("rallumee", [True, False])
+def test_coupure_shelly_gen2_rallumage_par_la_prise(monkeypatch, rallumee):
+    """La prise Gen2/Gen3 se rallume seule (toggle_after) ; rallumage forcé en secours."""
+    import asyncio
+
+    from app import config
+    appels = []
+
+    async def fake_get(path, params=None):
+        appels.append((path, dict(params or {})))
+        if path == "/rpc/Switch.GetStatus":
+            return {"output": rallumee, "apower": 6.7}
+        return {"was_on": True}
+
+    async def no_sleep(_s):
+        return None
+
+    monkeypatch.setattr(config, "PLUG_TYPE", "shelly_gen2")
+    monkeypatch.setattr(config, "PLUG_ENABLED", True)
+    monkeypatch.setattr(config, "PLUG_OFF_SECONDS", 15)
+    monkeypatch.setattr(devices, "_plug_get", fake_get)
+    monkeypatch.setattr(devices.asyncio, "sleep", no_sleep)
+
+    msg = asyncio.run(devices.plug_cycle())
+    assert appels[0] == ("/rpc/Switch.Set", {"id": 0, "on": "false", "toggle_after": 15})
+    assert appels[1][0] == "/rpc/Switch.GetStatus"
+    if rallumee:
+        assert len(appels) == 2 and "par la prise" in msg
+    else:
+        assert appels[2] == ("/rpc/Switch.Set", {"id": 0, "on": "true"})
+        assert "rallumage forcé" in msg

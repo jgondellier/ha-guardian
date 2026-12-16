@@ -415,7 +415,19 @@ async def plug_set(on: bool) -> None:
 
 
 async def plug_cycle() -> str:
+    off = config.PLUG_OFF_SECONDS
+    if config.PLUG_TYPE == "shelly_gen2":
+        # La prise se rallume d'elle-même (toggle_after) : si le second appel réseau
+        # échouait (Wi-Fi, redémarrage du conteneur), le mini-PC ne resterait pas éteint.
+        await _plug_get("/rpc/Switch.Set", {"id": config.PLUG_CHANNEL, "on": "false",
+                                            "toggle_after": off})
+        await asyncio.sleep(off + 3)
+        status = await plug_status()
+        if status and status.get("ok") and status.get("on") is False:
+            await plug_set(True)  # filet de sécurité : la minuterie n'a pas joué
+            return f"Prise coupée {off} s puis rallumée (rallumage forcé)"
+        return f"Prise coupée {off} s puis rallumée par la prise"
     await plug_set(False)
-    await asyncio.sleep(config.PLUG_OFF_SECONDS)
+    await asyncio.sleep(off)
     await plug_set(True)
-    return f"Prise coupée {config.PLUG_OFF_SECONDS} s puis rallumée"
+    return f"Prise coupée {off} s puis rallumée"
