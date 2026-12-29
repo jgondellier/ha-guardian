@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 2.5.3
+- Mise à jour de HA Guardian : si elle échoue, la raison s'affiche dans le bandeau et dans le journal (jeton refusé par Watchtower, Watchtower injoignable, image non remplacée…). Auparavant, un jeton refusé ne laissait aucune trace et le bouton « Mettre à jour » réapparaissait sans explication.
+- README : commande de mise à jour manuelle en cas de blocage.
+
 ## 2.5.2
 - Prise Shelly Gen2/Gen3/Gen4 : la coupure demande à la prise de se rallumer d'elle-même (`toggle_after`). Le mini-PC ne reste plus éteint si l'appel de rallumage échoue (coupure Wi-Fi, redémarrage du conteneur). HA Guardian vérifie ensuite l'état de la prise et force le rallumage si besoin.
 - `.env.example` : précisions sur les modèles Shelly compatibles et le réglage du BIOS du mini-PC.

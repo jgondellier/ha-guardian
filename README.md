@@ -162,4 +162,5 @@ python -m pytest
 - **Journaux** : `sudo docker logs -f ha-guardian` et `sudo docker logs ha-guardian-watchtower`.
 - **`can't start new thread`** (ne devrait pas arriver avec l'image Alpine) : ajouter `security_opt: [seccomp:unconfined]` au service `ha-guardian`.
 - **« Watchtower injoignable »** : vérifier que le conteneur `ha-guardian-watchtower` tourne et que `UPDATE_TOKEN` est rempli dans `.env`, puis relancer `sudo docker-compose up -d`.
+- **Le bouton « Mettre à jour » ne change rien** : la raison s'affiche dans le bandeau et dans le journal (à partir de la 2.5.3). Pour mettre à jour à la main, depuis le dossier du projet sur le NAS : `sudo docker-compose pull && sudo docker-compose up -d --force-recreate`. Cette commande réaligne aussi le jeton `UPDATE_TOKEN` entre les deux conteneurs.
 - **Construire localement sans GitHub** : dans `docker-compose.yml`, décommenter `build: .`, puis lancer `sudo docker-compose up -d --build`.

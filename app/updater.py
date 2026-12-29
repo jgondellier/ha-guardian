@@ -22,6 +22,7 @@ state: dict = {
     "checked": None,
     "error": None,
     "updating": False,
+    "update_error": None,  # raison de l'échec de la dernière mise à jour demandée
     "enabled": bool(config.UPDATE_TOKEN),
     "repo": config.GITHUB_REPO,
 }
@@ -94,28 +95,52 @@ async def check() -> dict:
     return state
 
 
+def _watchtower_client() -> httpx.AsyncClient:
+    # Le téléchargement de l'image peut être long : Watchtower ne répond qu'à la fin
+    return httpx.AsyncClient(timeout=httpx.Timeout(900, connect=10))
+
+
+def _fail(message: str, kind: str = "error") -> None:
+    """Échec visible dans le bandeau de l'interface et dans le journal."""
+    state["update_error"] = message
+    db.add_event(kind, f"Mise à jour de HA Guardian : {message}")
+
+
 async def trigger() -> None:
     """Demande à Watchtower de télécharger la nouvelle image et de recréer le conteneur.
-    Le conteneur courant est arrêté pendant l'opération : la requête finit souvent coupée."""
+    En cas de succès, ce processus est arrêté avant la réponse : si la fonction se termine,
+    c'est que la mise à jour n'a pas eu lieu, et `update_error` dit pourquoi."""
     if not config.UPDATE_TOKEN:
         raise RuntimeError("UPDATE_TOKEN non défini dans .env")
-    state["updating"] = True
+    state.update(updating=True, update_error=None)
     db.add_event("action", f"Mise à jour de HA Guardian demandée "
                            f"(v{config.APP_VERSION} → v{state['latest_version'] or '?'})")
     try:
-        async with httpx.AsyncClient(timeout=900) as client:
+        async with _watchtower_client() as client:
             r = await client.get(f"{config.UPDATE_URL}/v1/update",
                                  headers={"Authorization": f"Bearer {config.UPDATE_TOKEN}"})
         if r.status_code == 401:
-            raise RuntimeError("Watchtower refuse le jeton (UPDATE_TOKEN différent ?)")
-        db.add_event("info", "Watchtower n'a pas trouvé de nouvelle image. Si l'image est "
-                             "épinglée sur une version dans docker-compose.yml, remets « latest ».")
-    except (httpx.RemoteProtocolError, httpx.ReadError, httpx.ReadTimeout):
-        pass  # normal : le conteneur est en train d'être remplacé
-    except httpx.ConnectError as exc:
-        db.add_event("error", "Watchtower injoignable : vérifier le service "
-                              "ha-guardian-watchtower")
-        raise RuntimeError("Watchtower injoignable") from exc
+            _fail("Watchtower refuse le jeton. UPDATE_TOKEN a sans doute changé dans .env : "
+                  "relancer « sudo docker-compose up -d --force-recreate » sur le NAS.")
+        elif r.status_code != 200:
+            _fail(f"Watchtower a répondu HTTP {r.status_code} (vérifier UPDATE_URL).")
+        else:
+            _fail("Watchtower n'a pas remplacé le conteneur : image épinglée sur une version "
+                  "dans docker-compose.yml (remettre « latest ») ou téléchargement échoué "
+                  "(voir « sudo docker logs ha-guardian-watchtower »).", "info")
+    except (httpx.RemoteProtocolError, httpx.ReadError):
+        # Possible pendant le remplacement du conteneur : pas d'erreur dans le journal
+        state["update_error"] = ("Connexion à Watchtower coupée. Si la version n'a pas changé, "
+                                 "voir « sudo docker logs ha-guardian-watchtower ».")
+    except (httpx.ConnectError, httpx.ConnectTimeout):
+        _fail("Watchtower injoignable : vérifier que le conteneur ha-guardian-watchtower "
+              "tourne sur le NAS (« sudo docker-compose up -d »).")
+    except httpx.ReadTimeout:
+        _fail("Watchtower n'a pas répondu en 15 min "
+              "(voir « sudo docker logs ha-guardian-watchtower »).")
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Mise à jour impossible")
+        _fail(f"erreur inattendue ({type(exc).__name__}).")
     finally:
         state["updating"] = False
 
