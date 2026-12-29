@@ -214,6 +214,11 @@ function renderAppUpdate(s) {
   $('versionBadge').textContent = `v${a.version}${a.sha && a.sha !== 'dev' ? ' · ' + a.sha.slice(0, 7) : ''}`;
   const show = a.available && a.enabled;
   $('updateBanner').hidden = !show && !a.updating && !updating;
+  const failed = a.update_error && !a.updating && !updating;
+  $('updateError').hidden = !failed;
+  const errorText = failed ? `✖ Mise à jour échouée : ${a.update_error}` : '';
+  // Réécrit seulement si le texte change, pour ne pas le relire à chaque actualisation
+  if ($('updateError').textContent !== errorText) $('updateError').textContent = errorText;
   if (!show) return;
   $('updateSummary').textContent = `v${a.version} → v${a.latest_version} — voir les nouveautés`;
   $('updateCommits').innerHTML = a.releases.map((r) =>
@@ -438,11 +443,17 @@ async function waitForRestart() {
       if (r.ok) {
         const s = await r.json();
         if (s.app.sha !== before) { location.reload(); return; }
-        if (!s.app.updating && i > 10) { updating = false; renderStatus(s); toast('Aucune nouvelle image trouvée : voir le journal', true); return; }
+        if (!s.app.updating && (s.app.update_error || i > 10)) {
+          updating = false; lastStatus = s; renderStatus(s);
+          toast('La mise à jour a échoué : voir le bandeau', true);
+          return;
+        }
       }
     } catch { /* conteneur en cours de remplacement */ }
   }
   updating = false;
+  refresh();
+  toast('La mise à jour n’a pas abouti après 6 min : voir le journal', true);
 }
 
 // ================================================================== réglages

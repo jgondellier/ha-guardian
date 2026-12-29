@@ -380,15 +380,9 @@ async def app_update():
         raise HTTPException(409, "Mise à jour déjà en cours")
     if not config.UPDATE_TOKEN:
         raise HTTPException(400, "UPDATE_TOKEN non défini dans .env")
-
-    async def _bg():
-        try:
-            await updater.trigger()
-        except Exception:  # noqa: BLE001
-            pass
-    tasks.spawn(_bg())
+    tasks.spawn(updater.trigger())
     await asyncio.sleep(0.5)
-    return {"ok": True, "message": "Mise à jour lancée : l'interface va redémarrer"}
+    return {"ok": True, "message": "Mise à jour demandée à Watchtower…"}
 
 
 # ================================================================ réglages
